@@ -20,7 +20,6 @@
   <a href="#download">Download</a> ·
   <a href="#custom-dns">Custom DNS</a> ·
   <a href="#chrome-extensions">Extensions</a> ·
-  <a href="#architecture">Pipeline</a> ·
   <a href="#license">License</a>
 </p>
 
@@ -73,21 +72,6 @@ Toggle **Custom DNS** anytime in **Settings → Appearance** or directly from th
 - **Chrome Web Store:** Open **Extensions → Chrome Web Store** inside Orion and tap the floating **Install** banner on any extension page.
 - **Install by URL / ID:** Paste any Chrome Web Store URL or 32-character extension ID to download and unpack CRX2/CRX3 packages automatically.
 - **Load Unpacked & Local Packs:** Load an unpacked extension folder containing `manifest.json` (MV2 or MV3) via Android's folder picker, or import `.crx`, `.zip`, and `.json` files.
-
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    A["WebView Request"] --> B{"Custom DNS (DoH)"}
-    B -- "Sinkhole / NXDOMAIN" --> X["Blocked"]
-    B -- "Allowed" --> C{"Built-in AdBlocker"}
-    C -- "Ad / Tracker Match" --> X
-    C -- "Clean" --> D["Page Render"]
-    D --> E["Cosmetic & YouTube Ad Shield"]
-    D --> F["Chrome / Unpacked Extensions (JS & CSS)"]
-```
 
 ---
 
