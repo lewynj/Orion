@@ -46,11 +46,12 @@ Tap the button below to automatically download the latest **Orion** Android APK,
 ## Highlights
 
 - **Interactive Homescreen** — Clean upper-left Orion branding, a GitHub-style 7-row **Activity Heatmap** tracking your daily browsing & streak, an original 60 fps dual-rail gravity-flip game (**Orion Pulse**), keyboard-safe search bar, and a horizontal left-to-right **Recently Visited** strip.
+- **Essential Browser Controls** — Full **Cookies & Site Data** management (enable/disable, block third-party cookies, per-site cookie inspection & clearing, Clear Browsing Data), **JavaScript** toggle & native dialogs, **Pop-up Blocker**, **Do Not Track (`DNT`)**, **Desktop Site** mode, **Find in Page**, **Bookmarks**, **Downloads Manager**, file uploads, webpage long-press menu, and selectable **Default Search Engines** (Google, DuckDuckGo, Brave, Bing, Yahoo).
 - **Built-in Ad & YouTube Ad Shield** — Fast $O(1)$ domain/path request filtering, popup & redirect interception, cosmetic CSS cleanup, and dedicated YouTube ad-slot shielding.
 - **Encrypted Custom DNS (DoH)** — Toggleable RFC 8484 DNS-over-HTTPS resolver with TTL caching, sinkhole detection (`NXDOMAIN`, `REFUSED`, `0.0.0.0`, `::`), and a live latency **Test DNS** button.
 - **Chrome Extensions & Load Unpacked** — Browse the Chrome Web Store inside Orion for 1-tap `.crx` downloads, install by URL/ID, or load unpacked extension folders straight from device storage.
 - **Smooth Media & Modern UX** — Automatic landscape rotation for YouTube and HTML5 fullscreen videos, Android 15 edge-to-edge IME insets, GPU `PixelCopy` previews, multi-tab management, RAM saver, and Light / Dark / System themes.
-- **Minimal Permissions** — Only requires `INTERNET` and `ACCESS_NETWORK_STATE`. No location, contacts, or background tracking permissions.
+- **Minimal Permissions** — Only requires `INTERNET` and `ACCESS_NETWORK_STATE` (plus legacy Android 7–9 `WRITE_EXTERNAL_STORAGE` for downloads). No location, contacts, or background tracking permissions.
 
 ---
 

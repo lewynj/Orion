@@ -39,6 +39,35 @@ class PreferencesManager(context: Context) {
         get() = DnsProvider.fromKey(prefs.getString(KEY_DNS_PROVIDER, DnsProvider.CONTROLD_YOUTUBE.key))
         set(value) = prefs.edit().putString(KEY_DNS_PROVIDER, value.key).apply()
 
+    // Essential browser controls
+    var javaScriptEnabled: Boolean
+        get() = prefs.getBoolean(KEY_JAVASCRIPT_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_JAVASCRIPT_ENABLED, value).apply()
+
+    var cookiesEnabled: Boolean
+        get() = prefs.getBoolean(KEY_COOKIES_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_COOKIES_ENABLED, value).apply()
+
+    var blockThirdPartyCookies: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, true)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_THIRD_PARTY_COOKIES, value).apply()
+
+    var blockPopups: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_POPUPS, true)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_POPUPS, value).apply()
+
+    var desktopSiteMode: Boolean
+        get() = prefs.getBoolean(KEY_DESKTOP_SITE, false)
+        set(value) = prefs.edit().putBoolean(KEY_DESKTOP_SITE, value).apply()
+
+    var doNotTrackEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DO_NOT_TRACK, true)
+        set(value) = prefs.edit().putBoolean(KEY_DO_NOT_TRACK, value).apply()
+
+    var searchEngine: SearchEngine
+        get() = SearchEngine.fromKey(prefs.getString(KEY_SEARCH_ENGINE, SearchEngine.GOOGLE.key))
+        set(value) = prefs.edit().putString(KEY_SEARCH_ENGINE, value.key).apply()
+
     var gameHighScore: Int
         get() = prefs.getInt(KEY_GAME_HIGH_SCORE, 0)
         set(value) = prefs.edit().putInt(KEY_GAME_HIGH_SCORE, value.coerceAtLeast(0)).apply()
@@ -52,6 +81,13 @@ class PreferencesManager(context: Context) {
         private const val KEY_AD_BLOCKER = "ad_blocker_enabled"
         private const val KEY_CUSTOM_DNS_ENABLED = "custom_dns_enabled"
         private const val KEY_DNS_PROVIDER = "dns_provider"
+        private const val KEY_JAVASCRIPT_ENABLED = "javascript_enabled"
+        private const val KEY_COOKIES_ENABLED = "cookies_enabled"
+        private const val KEY_BLOCK_THIRD_PARTY_COOKIES = "block_third_party_cookies"
+        private const val KEY_BLOCK_POPUPS = "block_popups"
+        private const val KEY_DESKTOP_SITE = "desktop_site_mode"
+        private const val KEY_DO_NOT_TRACK = "do_not_track_enabled"
+        private const val KEY_SEARCH_ENGINE = "search_engine"
         private const val KEY_GAME_HIGH_SCORE = "pulse_game_high_score"
     }
 }

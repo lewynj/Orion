@@ -23,6 +23,87 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
+        <!-- Floating Find-in-Page Bar -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/findInPageBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_margin="12dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/orion_surface"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp"
+            app:strokeColor="@color/orion_card_stroke"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <EditText
+                    android:id="@+id/etFindInPage"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/find_in_page_hint"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
+                    android:singleLine="true"
+                    android:textColor="@color/orion_text_primary"
+                    android:textColorHint="@color/orion_text_tertiary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvFindCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="6dp"
+                    android:text="0/0"
+                    android:textColor="@color/orion_text_secondary"
+                    android:textSize="12sp" />
+
+                <ImageButton
+                    android:id="@+id/btnFindPrev"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Previous"
+                    android:padding="5dp"
+                    android:rotation="90"
+                    android:src="@drawable/ic_back"
+                    app:tint="@color/orion_text_primary" />
+
+                <ImageButton
+                    android:id="@+id/btnFindNext"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Next"
+                    android:padding="5dp"
+                    android:rotation="-90"
+                    android:src="@drawable/ic_back"
+                    app:tint="@color/orion_text_primary" />
+
+                <ImageButton
+                    android:id="@+id/btnFindClose"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Close"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_close"
+                    app:tint="@color/orion_text_secondary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Floating Chrome Web Store 1-Tap Install Banner -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/chromeStoreInstallBanner"

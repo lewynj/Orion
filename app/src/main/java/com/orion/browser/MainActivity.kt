@@ -2,6 +2,8 @@ package com.orion.browser
 
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -13,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,6 +24,10 @@ import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -28,6 +35,7 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -47,8 +55,10 @@ import com.orion.browser.browser.AdBlocker
 import com.orion.browser.browser.CustomDnsResolver
 import com.orion.browser.browser.TabManager
 import com.orion.browser.data.ActivityTracker
+import com.orion.browser.data.BookmarkRepository
 import com.orion.browser.data.BrowserTab
 import com.orion.browser.data.DnsProvider
+import com.orion.browser.data.DownloadRepository
 import com.orion.browser.data.PreferencesManager
 import com.orion.browser.data.PreviewManager
 import com.orion.browser.data.SiteRepository
@@ -59,6 +69,8 @@ import com.orion.browser.databinding.SheetTabsBinding
 import com.orion.browser.extensions.ExtensionManager
 import com.orion.browser.ui.AboutActivity
 import com.orion.browser.ui.AppearanceActivity
+import com.orion.browser.ui.BookmarksActivity
+import com.orion.browser.ui.DownloadsActivity
 import com.orion.browser.ui.ExtensionsActivity
 import com.orion.browser.ui.HistoryActivity
 import com.orion.browser.ui.RecentSitesAdapter
@@ -70,17 +82,25 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_OPEN_URL = "extra_open_url"
         const val RESULT_HISTORY_URL = "result_history_url"
         const val RESULT_OPEN_URL = "result_open_url"
+
+        private const val DESKTOP_USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     }
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: PreferencesManager
     private lateinit var siteRepo: SiteRepository
+    private lateinit var bookmarkRepo: BookmarkRepository
+    private lateinit var downloadRepo: DownloadRepository
     private lateinit var activityTracker: ActivityTracker
     private lateinit var extensionManager: ExtensionManager
     private lateinit var tabManager: TabManager
     private lateinit var recentSitesAdapter: RecentSitesAdapter
 
     private var webView: WebView? = null
+    private var defaultUserAgent: String? = null
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var customFullscreenView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var detectedChromeExtId: String? = null
@@ -102,13 +122,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val extensionsLauncher = registerForActivityResult(
+    private val openUrlLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val url = result.data?.getStringExtra(RESULT_OPEN_URL)
         if (!url.isNullOrBlank()) {
             loadUrlInActiveTab(url)
         }
+    }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = fileChooserCallback
+        fileChooserCallback = null
+        if (callback == null) return@registerForActivityResult
+
+        val data = result.data
+        val uris: Array<Uri>? = when {
+            result.resultCode != RESULT_OK || data == null -> null
+            data.clipData != null -> {
+                val clip = data.clipData!!
+                Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+            }
+            data.data != null -> arrayOf(data.data!!)
+            else -> WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
+        }
+        callback.onReceiveValue(uris)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -125,6 +165,8 @@ class MainActivity : AppCompatActivity() {
         CustomDnsResolver.configure(prefs.customDnsEnabled, prefs.dnsProvider)
 
         siteRepo = SiteRepository(this)
+        bookmarkRepo = BookmarkRepository(this)
+        downloadRepo = DownloadRepository(this)
         activityTracker = ActivityTracker(this)
         extensionManager = ExtensionManager(this)
 
@@ -138,6 +180,7 @@ class MainActivity : AppCompatActivity() {
         setupWindowInsets()
         setupHomescreen()
         setupChromeStoreInstallBanner()
+        setupFindInPage()
         setupNavigationBar()
         setupPrivateWindowChrome()
         setupBackNavigation()
@@ -153,6 +196,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyAppearancePreferences()
+        webView?.let { applyWebViewBrowserSettings(it) }
         if (tabManager.activeTab.isHome) {
             binding.pulseGameView.resumeIfNeeded()
             refreshActivityHeatmap()
@@ -196,6 +240,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         exitFullscreenVideo()
         progressAnimator?.cancel()
         if (isPrivateWindow) {
@@ -210,7 +256,6 @@ class MainActivity : AppCompatActivity() {
         val imePillBottomPaddingPx = (8 * density).toInt()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, insets ->
-            // While watching fullscreen video (e.g. YouTube landscape), fill 100% edge-to-edge
             if (customFullscreenView != null) {
                 binding.rootContainer.updatePadding(left = 0, top = 0, right = 0, bottom = 0)
                 return@setOnApplyWindowInsetsListener insets
@@ -399,7 +444,65 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupFindInPage() {
+        binding.etFindInPage.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString().orEmpty()
+                if (query.isEmpty()) {
+                    webView?.clearMatches()
+                    binding.tvFindCount.text = "0/0"
+                } else {
+                    webView?.findAllAsync(query)
+                }
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+
+        binding.etFindInPage.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                webView?.findNext(true)
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.btnFindPrev.setOnClickListener {
+            webView?.findNext(false)
+        }
+        binding.btnFindNext.setOnClickListener {
+            webView?.findNext(true)
+        }
+        binding.btnFindClose.setOnClickListener {
+            closeFindInPage()
+        }
+    }
+
+    private fun openFindInPage() {
+        if (tabManager.activeTab.isHome) return
+        binding.findInPageBar.visibility = View.VISIBLE
+        binding.etFindInPage.requestFocus()
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.showSoftInput(binding.etFindInPage, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun closeFindInPage() {
+        if (binding.findInPageBar.visibility != View.VISIBLE) return
+        binding.findInPageBar.visibility = View.GONE
+        binding.etFindInPage.setText("")
+        binding.tvFindCount.text = "0/0"
+        webView?.clearMatches()
+        hideKeyboard()
+    }
+
     private fun setupNavigationBar() {
+        binding.ivSecurityIcon.setOnClickListener {
+            if (!tabManager.activeTab.isHome && tabManager.activeTab.url.isNotBlank()) {
+                showSiteInfoAndCookiesDialog(tabManager.activeTab.url)
+            }
+        }
+
         binding.etAddressBar.setOnFocusChangeListener { _, hasFocus ->
             updateAddressBarFocusUi(hasFocus)
         }
@@ -461,6 +564,7 @@ class MainActivity : AppCompatActivity() {
         // Center Back-to-Home button
         binding.btnHome.setOnClickListener {
             clearAllSearchFocus()
+            closeFindInPage()
             if (customFullscreenView != null) {
                 exitFullscreenVideo()
             }
@@ -548,6 +652,10 @@ class MainActivity : AppCompatActivity() {
                     exitFullscreenVideo()
                     return
                 }
+                if (binding.findInPageBar.visibility == View.VISIBLE) {
+                    closeFindInPage()
+                    return
+                }
                 if (binding.etAddressBar.hasFocus() || binding.etHomeSearch.hasFocus()) {
                     clearAllSearchFocus()
                     return
@@ -576,7 +684,6 @@ class MainActivity : AppCompatActivity() {
         }
         binding.pageProgressBar.progressTintList = ColorStateList.valueOf(accent)
         binding.pulseGameView.setAccentColor(accent)
-        webView?.settings?.textZoom = prefs.textZoom
 
         val actionHeightDp = if (prefs.compactNavBar) 38 else 46
         val px = (actionHeightDp * resources.displayMetrics.density).toInt()
@@ -585,6 +692,27 @@ class MainActivity : AppCompatActivity() {
             lp.height = px
             binding.navActionsRow.layoutParams = lp
         }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun applyWebViewBrowserSettings(wv: WebView) {
+        if (defaultUserAgent == null) {
+            defaultUserAgent = wv.settings.userAgentString
+        }
+        val allowCookies = !isPrivateWindow && prefs.cookiesEnabled
+        val allowThirdPartyCookies = allowCookies && !prefs.blockThirdPartyCookies
+
+        wv.settings.apply {
+            javaScriptEnabled = prefs.javaScriptEnabled
+            domStorageEnabled = allowCookies
+            javaScriptCanOpenWindowsAutomatically = !prefs.blockPopups
+            userAgentString = if (prefs.desktopSiteMode) DESKTOP_USER_AGENT else defaultUserAgent
+            textZoom = prefs.textZoom
+        }
+
+        val cm = CookieManager.getInstance()
+        cm.setAcceptCookie(allowCookies)
+        cm.setAcceptThirdPartyCookies(wv, allowThirdPartyCookies)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -603,8 +731,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         wv.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = !isPrivateWindow
             databaseEnabled = false
             setGeolocationEnabled(false)
             loadWithOverviewMode = true
@@ -612,10 +738,8 @@ class MainActivity : AppCompatActivity() {
             builtInZoomControls = true
             displayZoomControls = false
             mediaPlaybackRequiresUserGesture = false
-            javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            textZoom = prefs.textZoom
             cacheMode = if (isPrivateWindow) {
                 WebSettings.LOAD_NO_CACHE
             } else {
@@ -624,8 +748,37 @@ class MainActivity : AppCompatActivity() {
             saveFormData = false
         }
 
-        CookieManager.getInstance().setAcceptCookie(!isPrivateWindow)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
+        applyWebViewBrowserSettings(wv)
+
+        wv.setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
+            binding.tvFindCount.text = if (numberOfMatches > 0) {
+                "${activeMatchOrdinal + 1}/$numberOfMatches"
+            } else {
+                "0/0"
+            }
+        }
+
+        // File Download support (passes cookies & UA to Android DownloadManager)
+        wv.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+            promptAndStartDownload(url, userAgent, contentDisposition, mimeType, contentLength)
+        }
+
+        // Long-press context menu on links & images
+        wv.setOnLongClickListener {
+            val result = wv.hitTestResult
+            val extra = result.extra
+            if (extra.isNullOrBlank()) return@setOnLongClickListener false
+
+            when (result.type) {
+                WebView.HitTestResult.SRC_ANCHOR_TYPE,
+                WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE,
+                WebView.HitTestResult.IMAGE_TYPE -> {
+                    showWebContextMenu(extra, isImage = result.type == WebView.HitTestResult.IMAGE_TYPE)
+                    true
+                }
+                else -> false
+            }
+        }
 
         wv.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
@@ -730,6 +883,93 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileChooserCallback?.onReceiveValue(null)
+                fileChooserCallback = filePathCallback
+                return try {
+                    val intent = fileChooserParams?.createIntent()
+                        ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                        }
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (_: Exception) {
+                    fileChooserCallback = null
+                    Toast.makeText(this@MainActivity, "Unable to open file picker", Toast.LENGTH_SHORT).show()
+                    false
+                }
+            }
+
+            override fun onJsAlert(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(siteRepo.extractDomain(url.orEmpty()).ifBlank { getString(R.string.app_name) })
+                    .setMessage(message.orEmpty())
+                    .setPositiveButton("OK") { _, _ -> result?.confirm() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsConfirm(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(siteRepo.extractDomain(url.orEmpty()).ifBlank { getString(R.string.app_name) })
+                    .setMessage(message.orEmpty())
+                    .setPositiveButton("OK") { _, _ -> result?.confirm() }
+                    .setNegativeButton("Cancel") { _, _ -> result?.cancel() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsPrompt(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                defaultValue: String?,
+                result: JsPromptResult?
+            ): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
+                val input = EditText(this@MainActivity).apply {
+                    setText(defaultValue.orEmpty())
+                    setPadding(48, 28, 48, 24)
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(siteRepo.extractDomain(url.orEmpty()).ifBlank { getString(R.string.app_name) })
+                    .setMessage(message.orEmpty())
+                    .setView(input)
+                    .setPositiveButton("OK") { _, _ -> result?.confirm(input.text?.toString().orEmpty()) }
+                    .setNegativeButton("Cancel") { _, _ -> result?.cancel() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                 if (view == null) {
                     callback?.onCustomViewHidden()
@@ -749,12 +989,195 @@ class MainActivity : AppCompatActivity() {
         return wv
     }
 
+    private fun promptAndStartDownload(
+        url: String,
+        userAgent: String?,
+        contentDisposition: String?,
+        mimeType: String?,
+        contentLength: Long
+    ) {
+        val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            .ifBlank { "download" }
+        val sizeText = if (contentLength > 0) {
+            " (${Formatter.formatShortFileSize(this, contentLength)})"
+        } else {
+            ""
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Download File")
+            .setMessage("$fileName$sizeText\n\nFrom ${siteRepo.extractDomain(url)}")
+            .setPositiveButton("Download") { _, _ ->
+                downloadRepo.enqueueDownload(
+                    url = url,
+                    userAgent = userAgent ?: webView?.settings?.userAgentString,
+                    contentDisposition = contentDisposition,
+                    mimeType = mimeType,
+                    contentLength = contentLength
+                ).onSuccess { item ->
+                    Toast.makeText(this, "Downloading ${item.fileName}...", Toast.LENGTH_SHORT).show()
+                }.onFailure { err ->
+                    Toast.makeText(
+                        this,
+                        err.localizedMessage ?: "Download failed",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showWebContextMenu(targetUrl: String, isImage: Boolean) {
+        val actions = if (isImage) {
+            arrayOf("Open in New Tab", "Download Image", "Copy Link", "Share Link")
+        } else {
+            arrayOf("Open in New Tab", "Download Link", "Copy Link", "Share Link")
+        }
+        AlertDialog.Builder(this)
+            .setTitle(targetUrl)
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> {
+                        tabManager.saveCurrentState(webView)
+                        tabManager.newTab()
+                        updateTabCountBadge()
+                        loadUrlInActiveTab(targetUrl)
+                    }
+                    1 -> {
+                        promptAndStartDownload(
+                            url = targetUrl,
+                            userAgent = webView?.settings?.userAgentString,
+                            contentDisposition = null,
+                            mimeType = if (isImage) "image/*" else null,
+                            contentLength = -1L
+                        )
+                    }
+                    2 -> copyToClipboard(targetUrl)
+                    3 -> shareUrl(targetUrl, targetUrl)
+                }
+            }
+            .show()
+    }
+
+    private fun showSiteInfoAndCookiesDialog(url: String) {
+        val domain = siteRepo.extractDomain(url)
+        val isHttps = url.startsWith("https://", ignoreCase = true)
+        val cookieHeader = try {
+            CookieManager.getInstance().getCookie(url)
+        } catch (_: Exception) {
+            null
+        }
+        val cookieCount = cookieHeader
+            ?.split(';')
+            ?.map { it.trim() }
+            ?.count { it.isNotEmpty() }
+            ?: 0
+
+        val connectionLine = if (isHttps) "Connection: Secure (HTTPS)" else "Connection: Not Secure (HTTP)"
+        val cookiesLine = if (!isPrivateWindow && prefs.cookiesEnabled) {
+            "Cookies: Allowed ($cookieCount stored for $domain)"
+        } else {
+            "Cookies: Disabled"
+        }
+        val jsLine = if (prefs.javaScriptEnabled) "JavaScript: Allowed" else "JavaScript: Blocked"
+        val dnsLine = if (prefs.customDnsEnabled) {
+            "DNS: ${prefs.dnsProvider.displayName}"
+        } else {
+            "DNS: System default"
+        }
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle(domain.ifBlank { "Site Information" })
+            .setMessage("$connectionLine\n$cookiesLine\n$jsLine\n$dnsLine")
+            .setPositiveButton("Close", null)
+
+        if (cookieCount > 0) {
+            builder.setNeutralButton("Clear Site Cookies") { _, _ ->
+                clearCookiesForSite(url, cookieHeader)
+                Toast.makeText(this, "Cleared cookies for $domain", Toast.LENGTH_SHORT).show()
+                webView?.reload()
+            }
+        }
+        builder.show()
+    }
+
+    private fun clearCookiesForSite(url: String, cookieHeader: String?) {
+        val cm = CookieManager.getInstance()
+        val host = try {
+            Uri.parse(url).host
+        } catch (_: Exception) {
+            null
+        } ?: return
+
+        cookieHeader?.split(';')?.forEach { pair ->
+            val name = pair.substringBefore('=').trim()
+            if (name.isNotEmpty()) {
+                cm.setCookie(url, "$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/")
+                cm.setCookie(url, "$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=$host; Path=/")
+                cm.setCookie(url, "$name=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=.$host; Path=/")
+            }
+        }
+        cm.flush()
+    }
+
+    private fun showClearBrowsingDataDialog() {
+        val options = arrayOf(
+            "Cookies & site data",
+            "Cached images & files",
+            "Browsing history"
+        )
+        val checked = booleanArrayOf(true, true, false)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.clear_browsing_data)
+            .setMultiChoiceItems(options, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton("Clear") { _, _ ->
+                if (checked[0]) {
+                    CookieManager.getInstance().removeAllCookies(null)
+                    CookieManager.getInstance().flush()
+                    WebStorage.getInstance().deleteAllData()
+                }
+                if (checked[1]) {
+                    webView?.clearCache(true)
+                    PreviewManager.clearMemoryCache()
+                }
+                if (checked[2]) {
+                    siteRepo.clearHistory()
+                }
+                Toast.makeText(this, "Browsing data cleared", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun copyToClipboard(text: String) {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        cm.setPrimaryClip(ClipData.newPlainText("Orion URL", text))
+        Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareUrl(title: String, url: String) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TEXT, url)
+        }
+        try {
+            startActivity(Intent.createChooser(shareIntent, "Share link"))
+        } catch (_: Exception) {
+        }
+    }
+
     private fun enterFullscreenVideo(view: View, callback: WebChromeClient.CustomViewCallback?) {
         if (customFullscreenView != null) {
             exitFullscreenVideo()
         }
 
         clearAllSearchFocus()
+        closeFindInPage()
         customFullscreenView = view
         customViewCallback = callback
 
@@ -839,12 +1262,21 @@ class MainActivity : AppCompatActivity() {
             .start()
     }
 
+    private fun loadWebUrl(wv: WebView, url: String) {
+        if (prefs.doNotTrackEnabled) {
+            wv.loadUrl(url, mapOf("DNT" to "1"))
+        } else {
+            wv.loadUrl(url)
+        }
+    }
+
     private fun loadUrlInActiveTab(url: String) {
         val tab = tabManager.activeTab
         tab.url = url
         tab.isHome = false
         tab.title = siteRepo.extractDomain(url)
 
+        closeFindInPage()
         binding.pulseGameView.pauseGame()
         binding.homescreenContainer.visibility = View.GONE
         binding.webViewHost.visibility = View.VISIBLE
@@ -853,7 +1285,7 @@ class MainActivity : AppCompatActivity() {
 
         val wv = ensureWebView()
         wv.onResume()
-        wv.loadUrl(url)
+        loadWebUrl(wv, url)
         updateAddressBar(url)
         updateNavButtonsState()
     }
@@ -862,6 +1294,7 @@ class MainActivity : AppCompatActivity() {
         if (customFullscreenView != null) {
             exitFullscreenVideo()
         }
+        closeFindInPage()
         val tab = tabManager.activeTab
         tab.isHome = true
         binding.webViewHost.visibility = View.GONE
@@ -963,6 +1396,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun activateTab(tab: BrowserTab) {
         updateTabCountBadge()
+        closeFindInPage()
         if (tab.isHome || tab.url.isBlank()) {
             showHomescreen()
         } else {
@@ -977,7 +1411,7 @@ class MainActivity : AppCompatActivity() {
             if (saved != null) {
                 wv.restoreState(saved)
             } else {
-                wv.loadUrl(tab.url)
+                loadWebUrl(wv, tab.url)
             }
             updateAddressBar(tab.url)
             updateNavButtonsState()
@@ -997,6 +1431,51 @@ class MainActivity : AppCompatActivity() {
         val sheetBinding = SheetBrowserSettingsBinding.inflate(layoutInflater)
         dialog.setContentView(sheetBinding.root)
 
+        val currentTab = tabManager.activeTab
+        val onWebPage = !currentTab.isHome && currentTab.url.isNotBlank()
+
+        // 1. Page Quick Actions Strip (Bookmark, Find in Page, Copy Link, Share)
+        sheetBinding.pageQuickActionsRow.visibility = if (onWebPage) View.VISIBLE else View.GONE
+        if (onWebPage) {
+            fun syncBookmarkIcon(saved: Boolean) {
+                sheetBinding.ivBookmarkPage.setImageResource(
+                    if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
+                )
+                sheetBinding.tvBookmarkPage.text = getString(
+                    if (saved) R.string.bookmarked else R.string.add_bookmark
+                )
+            }
+            syncBookmarkIcon(bookmarkRepo.isBookmarked(currentTab.url))
+
+            sheetBinding.actionBookmarkPage.setOnClickListener {
+                val added = bookmarkRepo.toggleBookmark(currentTab.url, currentTab.title)
+                syncBookmarkIcon(added)
+                val count = bookmarkRepo.getBookmarks().size
+                sheetBinding.tvBookmarksCount.text = if (count > 0) count.toString() else ""
+                Toast.makeText(
+                    this,
+                    if (added) "Bookmarked ${currentTab.title}" else "Removed bookmark",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            sheetBinding.actionFindInPage.setOnClickListener {
+                dialog.dismiss()
+                openFindInPage()
+            }
+
+            sheetBinding.actionCopyLink.setOnClickListener {
+                dialog.dismiss()
+                copyToClipboard(currentTab.url)
+            }
+
+            sheetBinding.actionSharePage.setOnClickListener {
+                dialog.dismiss()
+                shareUrl(currentTab.title, currentTab.url)
+            }
+        }
+
+        // 2. Ad & Tracker Blocker
         fun updateAdBlockerStatsLabel(enabled: Boolean) {
             sheetBinding.tvAdBlockerStats.text = if (enabled) {
                 val pageBlocked = AdBlocker.currentPageBlocked
@@ -1011,6 +1490,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        sheetBinding.switchAdBlocker.isChecked = adBlockerActive
+        updateAdBlockerStatsLabel(adBlockerActive)
+        sheetBinding.switchAdBlocker.setOnCheckedChangeListener { _, isChecked ->
+            prefs.adBlockerEnabled = isChecked
+            adBlockerActive = isChecked
+            updateAdBlockerStatsLabel(isChecked)
+            if (onWebPage) webView?.reload()
+        }
+        sheetBinding.actionAdBlocker.setOnClickListener {
+            sheetBinding.switchAdBlocker.toggle()
+        }
+
+        // 3. Custom DNS Server
         fun updateDnsStatusLabel(enabled: Boolean, provider: DnsProvider) {
             sheetBinding.tvCustomDnsStatus.text = if (enabled) {
                 "${provider.displayName} • Tap to change"
@@ -1019,30 +1511,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        sheetBinding.switchAdBlocker.isChecked = adBlockerActive
-        updateAdBlockerStatsLabel(adBlockerActive)
-        sheetBinding.switchAdBlocker.setOnCheckedChangeListener { _, isChecked ->
-            prefs.adBlockerEnabled = isChecked
-            adBlockerActive = isChecked
-            updateAdBlockerStatsLabel(isChecked)
-            if (!tabManager.activeTab.isHome) {
-                webView?.reload()
-            }
-        }
-        sheetBinding.actionAdBlocker.setOnClickListener {
-            sheetBinding.switchAdBlocker.toggle()
-        }
-
-        // Custom DNS Toggle & Server Picker
         sheetBinding.switchCustomDns.isChecked = prefs.customDnsEnabled
         updateDnsStatusLabel(prefs.customDnsEnabled, prefs.dnsProvider)
         sheetBinding.switchCustomDns.setOnCheckedChangeListener { _, isChecked ->
             prefs.customDnsEnabled = isChecked
             CustomDnsResolver.configure(isChecked, prefs.dnsProvider)
             updateDnsStatusLabel(isChecked, prefs.dnsProvider)
-            if (!tabManager.activeTab.isHome) {
-                webView?.reload()
-            }
+            if (onWebPage) webView?.reload()
         }
         sheetBinding.actionCustomDns.setOnClickListener {
             showDnsPickerDialog { selected ->
@@ -1052,16 +1527,59 @@ class MainActivity : AppCompatActivity() {
                 sheetBinding.switchCustomDns.isChecked = true
                 updateDnsStatusLabel(true, selected)
                 Toast.makeText(this, "DNS set to ${selected.displayName}", Toast.LENGTH_SHORT).show()
-                if (!tabManager.activeTab.isHome) {
-                    webView?.reload()
-                }
+                if (onWebPage) webView?.reload()
             }
         }
+
+        // 4. Essential Browser Engine Toggles: Desktop Site, JavaScript, Cookies
+        sheetBinding.switchDesktopSite.isChecked = prefs.desktopSiteMode
+        sheetBinding.switchDesktopSite.setOnCheckedChangeListener { _, isChecked ->
+            prefs.desktopSiteMode = isChecked
+            webView?.let { applyWebViewBrowserSettings(it) }
+            if (onWebPage) webView?.reload()
+        }
+        sheetBinding.actionDesktopSite.setOnClickListener {
+            sheetBinding.switchDesktopSite.toggle()
+        }
+
+        sheetBinding.switchJavaScript.isChecked = prefs.javaScriptEnabled
+        sheetBinding.switchJavaScript.setOnCheckedChangeListener { _, isChecked ->
+            prefs.javaScriptEnabled = isChecked
+            webView?.let { applyWebViewBrowserSettings(it) }
+            if (onWebPage) webView?.reload()
+        }
+        sheetBinding.actionJavaScript.setOnClickListener {
+            sheetBinding.switchJavaScript.toggle()
+        }
+
+        sheetBinding.switchCookies.isChecked = !isPrivateWindow && prefs.cookiesEnabled
+        sheetBinding.switchCookies.isEnabled = !isPrivateWindow
+        sheetBinding.switchCookies.setOnCheckedChangeListener { _, isChecked ->
+            prefs.cookiesEnabled = isChecked
+            webView?.let { applyWebViewBrowserSettings(it) }
+            CookieManager.getInstance().flush()
+            if (onWebPage) webView?.reload()
+        }
+        sheetBinding.actionCookies.setOnClickListener {
+            if (isPrivateWindow) {
+                Toast.makeText(this, "Cookies are disabled in Private Browsing", Toast.LENGTH_SHORT).show()
+            } else {
+                sheetBinding.switchCookies.toggle()
+            }
+        }
+
+        // 5. Counts
+        val bookmarksCount = bookmarkRepo.getBookmarks().size
+        sheetBinding.tvBookmarksCount.text = if (bookmarksCount > 0) bookmarksCount.toString() else ""
+
+        val downloadsCount = downloadRepo.getDownloads().size
+        sheetBinding.tvDownloadsCount.text = if (downloadsCount > 0) downloadsCount.toString() else ""
 
         val enabledExtCount = extensionManager.getLoadedPacks().count { it.enabled }
         sheetBinding.tvExtensionsCount.text =
             if (enabledExtCount > 0) "$enabledExtCount active" else ""
 
+        // 6. Navigation Actions
         sheetBinding.actionNewTab.setOnClickListener {
             dialog.dismiss()
             tabManager.saveCurrentState(webView)
@@ -1079,9 +1597,24 @@ class MainActivity : AppCompatActivity() {
             openNewWindow(privateMode = true)
         }
 
+        sheetBinding.actionBookmarks.setOnClickListener {
+            dialog.dismiss()
+            openUrlLauncher.launch(Intent(this, BookmarksActivity::class.java))
+        }
+
+        sheetBinding.actionDownloads.setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(this, DownloadsActivity::class.java))
+        }
+
+        sheetBinding.actionHistory.setOnClickListener {
+            dialog.dismiss()
+            historyLauncher.launch(Intent(this, HistoryActivity::class.java))
+        }
+
         sheetBinding.actionExtensions.setOnClickListener {
             dialog.dismiss()
-            extensionsLauncher.launch(Intent(this, ExtensionsActivity::class.java))
+            openUrlLauncher.launch(Intent(this, ExtensionsActivity::class.java))
         }
 
         sheetBinding.actionAppearance.setOnClickListener {
@@ -1089,9 +1622,9 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, AppearanceActivity::class.java))
         }
 
-        sheetBinding.actionHistory.setOnClickListener {
+        sheetBinding.actionClearBrowsingData.setOnClickListener {
             dialog.dismiss()
-            historyLauncher.launch(Intent(this, HistoryActivity::class.java))
+            showClearBrowsingDataDialog()
         }
 
         sheetBinding.actionAbout.setOnClickListener {
@@ -1167,7 +1700,7 @@ class MainActivity : AppCompatActivity() {
         return if (looksLikeDomain) {
             "https://$trimmed"
         } else {
-            "https://www.google.com/search?q=${Uri.encode(trimmed)}"
+            prefs.searchEngine.buildSearchUrl(Uri.encode(trimmed))
         }
     }
 

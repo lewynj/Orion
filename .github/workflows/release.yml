@@ -68,9 +68,11 @@ jobs:
             **Direct Download:** Tap **`Orion.apk`** (or **`Orion-${{ steps.assets.outputs.tag }}.apk`**) below to download and install on Android 7.0+ (API 24–35).
 
             #### What's Included
-            - Redesigned homescreen with GitHub-style Activity Heatmap, **Orion Pulse** mini-game, and horizontal Recently Visited carousel
-            - Built-in Ad & Tracker Blocker with YouTube ad shielding
-            - Encrypted Custom DNS (DoH) supporting Control D (`1j3wfcosjhu.dns.controld.com`), AdGuard, Cloudflare, and Google DNS
+            - Essential browser controls: **Cookies & Site Data** (per-site inspection/clearing & block third-party cookies), **JavaScript** toggle & native dialogs, **Pop-up Blocker**, **Do Not Track**, and **Clear Browsing Data**
+            - **Downloads Manager** (`DownloadManager` integration with cookies/UA) & `<input type="file">` upload support
+            - **Bookmarks**, **Desktop Site** toggle, **Find in Page**, **Default Search Engine** selector, Share/Copy Link, and webpage long-press menu
+            - Interactive homescreen with GitHub-style Activity Heatmap, **Orion Pulse** mini-game, and horizontal Recently Visited carousel
+            - Built-in Ad & Tracker Blocker with YouTube ad shielding + Encrypted Custom DNS (Control D, AdGuard, Cloudflare, Google)
             - Chrome Web Store 1-tap extension installs + Load Unpacked folder support
             - Fullscreen landscape video rotation and Android 15 edge-to-edge UI
           files: |

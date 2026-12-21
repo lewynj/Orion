@@ -29,6 +29,24 @@ data class HistoryItem(
     val visitedAt: Long = System.currentTimeMillis()
 )
 
+data class BookmarkItem(
+    val id: String = UUID.randomUUID().toString(),
+    val url: String,
+    val title: String,
+    val domain: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+data class DownloadItem(
+    val id: String = UUID.randomUUID().toString(),
+    val systemDownloadId: Long = -1L,
+    val fileName: String,
+    val url: String,
+    val mimeType: String,
+    val sizeBytes: Long = -1L,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 data class ExtensionPack(
     val id: String,
     val name: String,
@@ -51,6 +69,26 @@ enum class AccentPreset(val key: String, val label: String, val colorHex: Int) {
     companion object {
         fun fromKey(key: String?): AccentPreset =
             entries.firstOrNull { it.key == key } ?: IOS_BLUE
+    }
+}
+
+enum class SearchEngine(
+    val key: String,
+    val displayName: String,
+    val queryTemplate: String
+) {
+    GOOGLE("google", "Google", "https://www.google.com/search?q=%s"),
+    DUCKDUCKGO("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q=%s"),
+    BRAVE("brave", "Brave Search", "https://search.brave.com/search?q=%s"),
+    BING("bing", "Bing", "https://www.bing.com/search?q=%s"),
+    YAHOO("yahoo", "Yahoo", "https://search.yahoo.com/search?p=%s");
+
+    fun buildSearchUrl(encodedQuery: String): String =
+        queryTemplate.replace("%s", encodedQuery)
+
+    companion object {
+        fun fromKey(key: String?): SearchEngine =
+            entries.firstOrNull { it.key == key } ?: GOOGLE
     }
 }
 
