@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="OrionIcon.svg" width="96" height="96" alt="Orion Browser Icon" />
+<img src="OrionLogo.png" width="128" height="128" alt="Orion Logo" />
 
 # Orion
 
