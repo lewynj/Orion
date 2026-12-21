@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Orion Browser Icon">
+  <defs>
+    <linearGradient id="orionBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1B1D24"/>
+      <stop offset="100%" stop-color="#0D0E12"/>
+    </linearGradient>
+    <linearGradient id="orionRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D7DCE8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#orionBg)" stroke="#2E3240" stroke-width="2"/>
+  <circle cx="64" cy="64" r="30" fill="none" stroke="url(#orionRing)" stroke-width="13"/>
+</svg>

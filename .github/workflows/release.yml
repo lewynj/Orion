@@ -1,0 +1,78 @@
+name: Build & Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Orion APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APK
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Prepare release assets
+        id: assets
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "Release APK not found!"
+            exit 1
+          fi
+          cp "$APK_PATH" "dist/Orion.apk"
+          cp "$APK_PATH" "dist/Orion-${TAG}.apk"
+          ls -lh dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.assets.outputs.tag }}
+          name: Orion ${{ steps.assets.outputs.tag }}
+          make_latest: true
+          generate_release_notes: true
+          body: |
+            ### Orion Browser ${{ steps.assets.outputs.tag }}
+
+            **Direct Download:** Tap **`Orion.apk`** (or **`Orion-${{ steps.assets.outputs.tag }}.apk`**) below to download and install on Android 7.0+ (API 24–35).
+
+            #### What's Included
+            - Redesigned homescreen with GitHub-style Activity Heatmap, **Orion Pulse** mini-game, and horizontal Recently Visited carousel
+            - Built-in Ad & Tracker Blocker with YouTube ad shielding
+            - Encrypted Custom DNS (DoH) supporting Control D (`1j3wfcosjhu.dns.controld.com`), AdGuard, Cloudflare, and Google DNS
+            - Chrome Web Store 1-tap extension installs + Load Unpacked folder support
+            - Fullscreen landscape video rotation and Android 15 edge-to-edge UI
+          files: |
+            dist/Orion.apk
+            dist/Orion-${{ steps.assets.outputs.tag }}.apk
