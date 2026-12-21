@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- iOS-inspired Dark Palette -->
+    <color name="orion_bg">#0A0A0C</color>
+    <color name="orion_surface">#1C1C1E</color>
+    <color name="orion_surface_elevated">#2C2C2E</color>
+    <color name="orion_nav_bar">#F8161618</color>
+    <color name="orion_pill_bg">#28282B</color>
+    <color name="orion_pill_focused_bg">#323236</color>
+    <color name="orion_divider">#24FFFFFF</color>
+    <color name="orion_card_stroke">#1AFFFFFF</color>
+    <color name="orion_text_primary">#FFFFFF</color>
+    <color name="orion_text_secondary">#AEAEB2</color>
+    <color name="orion_text_tertiary">#8E8E93</color>
+    <color name="orion_accent">#0A84FF</color>
+    <color name="orion_accent_soft">#260A84FF</color>
+    <color name="orion_danger">#FF453A</color>
+    <color name="orion_success">#30D158</color>
+</resources>

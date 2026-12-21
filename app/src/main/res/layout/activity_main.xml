@@ -1,0 +1,537 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/orion_bg">
+
+    <!-- Main Content Area: WebView + Orion Homescreen -->
+    <FrameLayout
+        android:id="@+id/contentContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toTopOf="@id/navBarContainer"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- Single reusable WebView for minimal RAM consumption -->
+        <FrameLayout
+            android:id="@+id/webViewHost"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <!-- Floating Chrome Web Store 1-Tap Install Banner -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/chromeStoreInstallBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_margin="12dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/orion_surface"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp"
+            app:strokeColor="@color/orion_accent"
+            app:strokeWidth="1.2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_extension"
+                    app:tint="@color/orion_accent" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/chrome_extension_detected"
+                        android:textColor="@color/orion_text_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvChromeExtId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/orion_text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnInstallChromeExt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/install_to_orion"
+                    android:textAllCaps="false"
+                    android:textSize="12.5sp"
+                    app:cornerRadius="12dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Orion Homescreen: Upper-Left Brand -> GitHub Activity Panel -> Orion Pulse Game -> Search Bar -> Recently Visited (L->R) -->
+        <ScrollView
+            android:id="@+id/homescreenContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="20dp">
+
+                <!-- Upper-Left Brand Header -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="2dp">
+
+                    <ImageView
+                        android:id="@+id/ivHomeLogo"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="10dp"
+                        android:contentDescription="@string/app_name"
+                        android:src="@drawable/ic_orion_mark" />
+
+                    <TextView
+                        android:id="@+id/tvHomeTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="-0.025"
+                        android:text="@string/app_name"
+                        android:textColor="@color/orion_text_primary"
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPrivateChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_private_badge"
+                        android:paddingHorizontal="11dp"
+                        android:paddingVertical="4dp"
+                        android:text="@string/private_browsing"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvHomeSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:paddingHorizontal="2dp"
+                    android:text="@string/private_browsing_subtitle"
+                    android:textColor="@color/orion_text_secondary"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <!-- GitHub-Style Activity Heatmap Panel (Above Game) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/activityHeatmapCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/orion_surface"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/orion_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingBottom="8dp">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/activity_panel_title"
+                                android:textColor="@color/orion_text_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvActivitySummary"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/orion_text_secondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
+
+                        <com.orion.browser.ui.ActivityHeatmapView
+                            android:id="@+id/activityHeatmapView"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                        <!-- Compact GitHub-style Less ... More legend -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical|end"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="5dp"
+                                android:text="@string/activity_less"
+                                android:textColor="@color/orion_text_tertiary"
+                                android:textSize="10sp" />
+
+                            <View
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:layout_marginEnd="3dp"
+                                android:background="#1D222B" />
+
+                            <View
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:layout_marginEnd="3dp"
+                                android:background="#0E4429" />
+
+                            <View
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:layout_marginEnd="3dp"
+                                android:background="#006D32" />
+
+                            <View
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:layout_marginEnd="3dp"
+                                android:background="#26A641" />
+
+                            <View
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:layout_marginEnd="5dp"
+                                android:background="#39D353" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/activity_more"
+                                android:textColor="@color/orion_text_tertiary"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Unique Interactive Game Card: Orion Pulse (Gravity Flip) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/gameCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="204dp"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/orion_surface"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/orion_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <com.orion.browser.ui.OrionPulseGameView
+                        android:id="@+id/pulseGameView"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Search Bar Directly Under Game -->
+                <LinearLayout
+                    android:id="@+id/homeSearchPillContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <ImageView
+                        android:id="@+id/ivHomeSearchIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/orion_text_secondary" />
+
+                    <EditText
+                        android:id="@+id/etHomeSearch"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginHorizontal="10dp"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:hint="@string/search_or_enter_url"
+                        android:imeOptions="actionGo|flagNoExtractUi"
+                        android:importantForAutofill="no"
+                        android:inputType="textUri"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:textColor="@color/orion_text_primary"
+                        android:textColorHint="@color/orion_text_tertiary"
+                        android:textSize="14.5sp" />
+
+                    <ImageButton
+                        android:id="@+id/btnClearHomeSearch"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/clear_search"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_close"
+                        android:visibility="gone"
+                        app:tint="@color/orion_text_secondary" />
+                </LinearLayout>
+
+                <!-- Recently Visited Websites (Left-to-Right Horizontal Strip Below Search Bar) -->
+                <TextView
+                    android:id="@+id/tvRecentTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:paddingHorizontal="2dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/recently_visited"
+                    android:textColor="@color/orion_text_secondary"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvRecentSites"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:overScrollMode="never"
+                    android:paddingEnd="8dp" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <!-- Thin iOS-style page loading bar right above navigation bar -->
+    <ProgressBar
+        android:id="@+id/pageProgressBar"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="0dp"
+        android:layout_height="2.5dp"
+        android:max="100"
+        android:progressBackgroundTint="@android:color/transparent"
+        android:progressTint="@color/orion_accent"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/navBarContainer"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Bottom Navigation Bar (lifts cleanly above IME keyboard) -->
+    <LinearLayout
+        android:id="@+id/navBarContainer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/orion_nav_bar"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.75dp"
+            android:background="@color/orion_divider" />
+
+        <!-- Rounded Address / Search Pill (shown when viewing websites) -->
+        <LinearLayout
+            android:id="@+id/urlPillContainer"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageView
+                android:id="@+id/ivSecurityIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search"
+                app:tint="@color/orion_text_secondary" />
+
+            <EditText
+                android:id="@+id/etAddressBar"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="8dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="@string/search_or_enter_url"
+                android:imeOptions="actionGo|flagNoExtractUi"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:maxLines="1"
+                android:selectAllOnFocus="true"
+                android:singleLine="true"
+                android:textColor="@color/orion_text_primary"
+                android:textColorHint="@color/orion_text_tertiary"
+                android:textSize="14.5sp" />
+
+            <ImageButton
+                android:id="@+id/btnClearAddress"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/clear_search"
+                android:padding="5dp"
+                android:src="@drawable/ic_close"
+                android:visibility="gone"
+                app:tint="@color/orion_text_secondary" />
+
+            <ImageButton
+                android:id="@+id/btnReloadOrStop"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Reload"
+                android:padding="6dp"
+                android:src="@drawable/ic_refresh"
+                app:tint="@color/orion_text_secondary" />
+        </LinearLayout>
+
+        <!-- Bottom Action Controls Row -->
+        <LinearLayout
+            android:id="@+id/navActionsRow"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:paddingBottom="4dp">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:src="@drawable/ic_back"
+                app:tint="@color/orion_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnForward"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Forward"
+                android:src="@drawable/ic_forward"
+                app:tint="@color/orion_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnHome"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back_to_home"
+                android:src="@drawable/ic_home"
+                app:tint="@color/orion_text_primary" />
+
+            <FrameLayout
+                android:id="@+id/btnTabs"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/tabs"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tvTabCount"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_tab_badge"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/orion_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/btnBrowserSettings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/browser_settings"
+                android:src="@drawable/ic_menu"
+                app:tint="@color/orion_text_primary" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Fullscreen Video Overlay (for YouTube / HTML5 video landscape rotation) -->
+    <FrameLayout
+        android:id="@+id/fullscreenContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#FF000000"
+        android:elevation="24dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

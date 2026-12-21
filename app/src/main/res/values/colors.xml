@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- iOS-inspired Light Palette -->
+    <color name="orion_bg">#F2F2F7</color>
+    <color name="orion_surface">#FFFFFF</color>
+    <color name="orion_surface_elevated">#F9F9FB</color>
+    <color name="orion_nav_bar">#FCFFFFFF</color>
+    <color name="orion_pill_bg">#EBEBF0</color>
+    <color name="orion_pill_focused_bg">#FFFFFF</color>
+    <color name="orion_divider">#1F000000</color>
+    <color name="orion_card_stroke">#12000000</color>
+    <color name="orion_text_primary">#1C1C1E</color>
+    <color name="orion_text_secondary">#6E6E73</color>
+    <color name="orion_text_tertiary">#8E8E93</color>
+    <color name="orion_accent">#007AFF</color>
+    <color name="orion_accent_soft">#1A007AFF</color>
+    <color name="orion_danger">#FF3B30</color>
+    <color name="orion_success">#34C759</color>
+
+    <!-- Private Window Palette -->
+    <color name="orion_private_bg">#111019</color>
+    <color name="orion_private_surface">#1C1A28</color>
+    <color name="orion_private_pill">#29263A</color>
+    <color name="orion_private_accent">#BF5AF2</color>
+
+    <!-- Adaptive Icon Background -->
+    <color name="ic_launcher_background">#0B132B</color>
+</resources>

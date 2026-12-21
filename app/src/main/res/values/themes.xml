@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Orion" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/orion_accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:colorBackground">@color/orion_bg</item>
+        <item name="colorSurface">@color/orion_surface</item>
+        <item name="colorOnSurface">@color/orion_text_primary</item>
+        <item name="android:statusBarColor">@color/orion_bg</item>
+        <item name="android:navigationBarColor">@color/orion_nav_bar</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Orion.BottomSheet</item>
+    </style>
+
+    <style name="ThemeOverlay.Orion.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Orion.BottomSheet</item>
+    </style>
+
+    <style name="Widget.Orion.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/orion_surface</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Orion.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearance.Orion.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+</resources>

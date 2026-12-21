@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Orion" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/orion_accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:colorBackground">@color/orion_bg</item>
+        <item name="colorSurface">@color/orion_surface</item>
+        <item name="colorOnSurface">@color/orion_text_primary</item>
+        <item name="android:statusBarColor">@color/orion_bg</item>
+        <item name="android:navigationBarColor">@color/orion_nav_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Orion.BottomSheet</item>
+    </style>
+</resources>

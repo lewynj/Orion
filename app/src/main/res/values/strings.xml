@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orion</string>
+    <string name="search_or_enter_url">Search or enter website</string>
+    <string name="clear_search">Clear</string>
+    <string name="private_browsing">Private Browsing</string>
+    <string name="private_browsing_subtitle">History and session cookies are not saved</string>
+    <string name="back_to_home">Back to Home</string>
+    <string name="activity_panel_title">Activity</string>
+    <string name="activity_less">Less</string>
+    <string name="activity_more">More</string>
+    <string name="recently_visited">Recently Visited</string>
+
+    <!-- Navigation & Browser Settings -->
+    <string name="browser_settings">Browser Settings</string>
+    <string name="new_tab">New Tab</string>
+    <string name="new_window">New Window</string>
+    <string name="new_private_window">New Private Window</string>
+    <string name="extensions">Extensions</string>
+    <string name="appearance_settings">Appearance</string>
+    <string name="history">History</string>
+    <string name="about">About</string>
+
+    <!-- Tabs -->
+    <string name="tabs">Tabs</string>
+    <string name="close_all_tabs">Close All</string>
+    <string name="hibernated_badge">Low RAM</string>
+
+    <!-- Extensions & Chrome Web Store -->
+    <string name="chrome_web_store">Chrome Web Store</string>
+    <string name="install_chrome_ext_id">Install by ID / URL</string>
+    <string name="load_unpacked">Load Unpacked</string>
+    <string name="load_extension_pack">Load File (.crx / .zip / .json)</string>
+    <string name="load_demo_pack">Demo</string>
+    <string name="unload_pack">Unload</string>
+    <string name="chrome_extension_detected">Chrome Extension Ready</string>
+    <string name="install_to_orion">Install</string>
+    <string name="extensions_empty">No extensions installed.\nBrowse the Chrome Web Store, load an unpacked extension folder, or import a .crx / .zip / .json pack.</string>
+
+    <!-- Appearance & Custom DNS -->
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="accent_color_title">Accent Color</string>
+    <string name="text_size_title">Webpage Text Size</string>
+    <string name="compact_nav_title">Compact Navigation Bar</string>
+    <string name="compact_nav_desc">Use a slimmer bottom bar for more webpage space</string>
+    <string name="low_ram_mode_title">Aggressive RAM Saver</string>
+    <string name="low_ram_mode_desc">Hibernate inactive tabs and trim WebView cache automatically</string>
+    <string name="ad_blocker_title">Ad &amp; Tracker Blocker</string>
+    <string name="ad_blocker_desc">Block ads, pop-ups, and trackers for faster browsing</string>
+    <string name="custom_dns_title">Custom DNS Server</string>
+    <string name="custom_dns_desc">Route DNS lookups over encrypted DoH to filter ads &amp; protect privacy</string>
+    <string name="dns_test_connection">Test DNS</string>
+
+    <!-- History -->
+    <string name="search_history">Search history</string>
+    <string name="clear_history">Clear All</string>
+    <string name="history_empty">No browsing history yet</string>
+
+    <!-- About -->
+    <string name="about_description">Orion is a minimalist, high-speed Android web browser featuring an activity heatmap, built-in Orion Pulse arcade game, Ad &amp; Tracker Blocker, Custom DoH DNS support, Chrome extension &amp; unpacked extension support, and ultra-low RAM tab hibernation.</string>
+    <string name="about_developer">Developer: Jon Lewyn Tanggaro</string>
+    <string name="about_version">Version 1.0.0</string>
+</resources>

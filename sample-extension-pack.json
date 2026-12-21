@@ -1,0 +1,8 @@
+{
+  "name": "Orion Clean Night Tint",
+  "version": "1.0.0",
+  "description": "Sample extension pack that softens harsh white pages for comfortable reading.",
+  "matches": ["*"],
+  "css": "img { border-radius: 6px; }",
+  "js": "console.log('Orion Clean Night Tint loaded on ' + location.hostname);"
+}
