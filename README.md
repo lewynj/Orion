@@ -9,6 +9,7 @@
 [![Min SDK](https://img.shields.io/badge/Min%20SDK-24%20(Android%207.0)-0288D1?style=for-the-badge)](https://developer.android.com/tools/releases/platforms)
 [![Target SDK](https://img.shields.io/badge/Target%20SDK-35%20(Android%2015)-00695C?style=for-the-badge)](https://developer.android.com/about/versions/15)
 [![AGP](https://img.shields.io/badge/AGP-8.7.3-4285F4?style=for-the-badge&logo=gradle&logoColor=white)](https://developer.android.com/build/releases/gradle-plugin)
+[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 </div>
 
@@ -114,50 +115,6 @@ Orion/
 
 ---
 
-## Getting Started
-
-### Prerequisites
-- **Android Studio** Ladybug (2024.2.1) or newer
-- **JDK 17**
-- **Android SDK 35** (`compileSdk = 35`, `minSdk = 24`)
-
-### Build & Run
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/lewynski/Orion.git
-   cd Orion
-   ```
-
-2. **Open in Android Studio:**
-   - Launch Android Studio and select **Open** → choose the `Orion` folder.
-   - Wait for Gradle Sync to finish.
-   - Select an Android device or emulator (API 24+) and click **Run** (`Shift + F10`).
-
-3. **Or build from the command line:**
-   ```bash
-   # If Gradle is installed locally
-   gradle :app:assembleDebug
-   ```
-   The debug APK will be generated at:
-   ```text
-   app/build/outputs/apk/debug/app-debug.apk
-   ```
-
----
-
-## Contributing
-
-Contributions, bug reports, and feature ideas are welcome!
-
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/your-feature`).
-3. Commit your changes (`git commit -m "Add your feature"`).
-4. Push to your branch (`git push origin feature/your-feature`).
-5. Open a Pull Request.
-
----
-
 ## License
 
-This project is open source. Add a `LICENSE` file (such as the [MIT License](https://choosealicense.com/licenses/mit/)) to specify your preferred licensing terms.
+Copyright © 2026 **lewynski**. Licensed under the [MIT License](LICENSE).
