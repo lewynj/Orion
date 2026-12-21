@@ -6,14 +6,14 @@
 
 **A fast, minimalist, privacy-focused Android web browser with built-in ad blocking, encrypted Custom DNS, Chrome extension support, and an interactive homescreen.**
 
-[![Latest Release](https://img.shields.io/github/v/release/lewynski/Orion?style=for-the-badge&label=Release&color=2EA043)](https://github.com/lewynski/Orion/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/lewynski/Orion/total?style=for-the-badge&label=Downloads&color=1F6FEB)](https://github.com/lewynski/Orion/releases)
+[![Latest Release](https://img.shields.io/github/v/release/lewynj/Orion?style=for-the-badge&label=Release&color=2EA043)](https://github.com/lewynj/Orion/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/lewynj/Orion/total?style=for-the-badge&label=Downloads&color=1F6FEB)](https://github.com/lewynj/Orion/releases)
 [![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024--35)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 <br />
 
-[![Download Latest APK](https://img.shields.io/badge/Download_Orion_APK-Tap_to_Download-111827?style=for-the-badge&logo=android&logoColor=3DDC84)](https://github.com/lewynski/Orion/releases/latest/download/Orion.apk)
+[![Download Latest APK](https://img.shields.io/badge/Download_Orion_APK-Tap_to_Download-111827?style=for-the-badge&logo=android&logoColor=3DDC84)](https://github.com/lewynj/Orion/releases/latest/download/Orion.apk)
 
 <p>
   <a href="#highlights">Highlights</a> ·
@@ -29,13 +29,13 @@
 
 ## Download
 
-Tap the button below to automatically download the latest **Orion** Android APK, or browse all versions on [Releases](https://github.com/lewynski/Orion/releases).
+Tap the button below to automatically download the latest **Orion** Android APK, or browse all versions on [Releases](https://github.com/lewynj/Orion/releases).
 
 <div align="center">
 
 | Package | Compatibility | Direct Download |
 | :--- | :--- | :---: |
-| **Orion (Universal APK)** | Android 7.0+ (API 24 – Android 15) | [![Download APK](https://img.shields.io/badge/Download-Orion.apk-2EA043?style=flat-square&logo=android&logoColor=white)](https://github.com/lewynski/Orion/releases/latest/download/Orion.apk) |
+| **Orion (Universal APK)** | Android 7.0+ (API 24 – Android 15) | [![Download APK](https://img.shields.io/badge/Download-Orion.apk-2EA043?style=flat-square&logo=android&logoColor=white)](https://github.com/lewynj/Orion/releases/latest/download/Orion.apk) |
 
 </div>
 
@@ -78,7 +78,7 @@ Toggle **Custom DNS** anytime in **Settings → Appearance** or directly from th
 
 ## License
 
-Licensed under the [MIT License](LICENSE) — Copyright © 2026 [@lewynski](https://github.com/lewynski).
+Licensed under the [MIT License](LICENSE) — Copyright © 2026 [@lewynj](https://github.com/lewynj).
 
 - **No Warranty:** Provided "as is", without warranty of any kind.
 - **Independence:** Not affiliated with Google, Chrome, YouTube, Cloudflare, AdGuard, or Control D.
